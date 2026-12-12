@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0F1A">
+<title>Pouls</title>
+<style>
+:root{--bg:#0B0F1A;--card:#141B2A;--card2:#1B2436;--ink:#F4F7FF;--dim:#8794AC;--line:rgba(255,255,255,.08);--accent:#7A8CFF;--warm:#FF8A5C;--good:#3ED6B0}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:radial-gradient(120% 80% at 50% 0%,#16203A 0%,#0B0F1A 60%);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;overflow:hidden}
+.app{height:100%;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+.top{padding:20px 20px 6px}
+.kicker{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--dim)}
+.date{font-size:26px;font-weight:700;margin-top:8px;letter-spacing:-.01em}
+.nag{margin:12px 4px 0;background:rgba(255,138,92,.12);border:1px solid rgba(255,138,92,.35);color:#FFC5AC;font-size:13px;padding:12px 14px;border-radius:14px;display:none;line-height:1.45}
+.nag.on{display:block}
+main{flex:1;overflow-y:auto;padding:10px 16px 100px}
+.tab{display:none}.tab.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin:10px 0}
+h2{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--dim);margin:22px 4px 6px}
+.q{font-size:20px;font-weight:600;line-height:1.35;margin-bottom:6px}
+.qs{font-size:13px;color:var(--dim);line-height:1.5}
+.moods{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:18px}
+.mood{background:var(--card2);border:1px solid transparent;border-radius:16px;padding:12px 4px;text-align:center;color:var(--dim);font-size:11px}
+.mood svg{display:block;margin:0 auto 8px}
+.mood.on{border-color:var(--accent);background:#202A45;color:var(--ink)}
+.ringwrap{display:flex;align-items:center;gap:18px}
+.ring{width:96px;height:96px;flex:none;position:relative}
+.ring svg{transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700}
+.streak b{font-size:15px;display:block;margin-bottom:4px}
+.streak span{font-size:12px;color:var(--dim);line-height:1.5}
+.note{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--ink);border-radius:14px;padding:14px;font-size:15px;font-family:inherit;resize:none;min-height:74px}
+.btn{padding:14px;border-radius:14px;border:0;font-size:15px;font-weight:600;font-family:inherit;background:var(--accent);color:#0B0F1A;width:100%;margin-top:12px}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--dim)}
+.btn.danger{background:transparent;color:#FF8A7A;border:1px solid rgba(255,138,122,.3)}
+.grid{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin-top:12px}
+.cell{aspect-ratio:1;border-radius:6px;background:#1B2436}
+.legend{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);margin-top:10px}
+.stat{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
+.stat:last-child{border:0}
+.stat b{font-weight:600}
+.entry{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.5}
+.entry:last-child{border:0}
+.entry .d{color:var(--dim);flex:none;width:62px}
+.entry .m{flex:none}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;margin-top:3px}
+input,select{width:100%;background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px;font-size:16px;font-family:inherit}
+label{display:block;font-size:12px;color:var(--dim);margin:14px 0 6px}
+nav{position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;background:rgba(20,27,42,.92);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:20px;padding:7px;z-index:20}
+nav button{flex:1;background:none;border:0;color:var(--dim);font-size:11px;padding:9px 4px;border-radius:14px;font-family:inherit}
+nav button.on{background:var(--card2);color:var(--ink)}
+nav button b{display:block;font-size:17px;margin-bottom:2px;font-weight:400}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:104px;background:#243052;color:var(--ink);font-size:13px;padding:11px 18px;border-radius:12px;opacity:0;transition:opacity .25s;z-index:50;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <div class="kicker">Pouls</div>
+    <div class="date" id="dateLabel">—</div>
+    <div class="nag" id="nag">Tu n'as pas encore noté ta journée. Trente secondes, pas plus.</div>
+  </div>
+
+  <main>
+    <section class="tab on" id="tab-jour">
+      <div class="card">
+        <div class="q" id="qTitle">Comment tu te sens, là, maintenant ?</div>
+        <div class="qs">Un geste suffit. Ton humeur est enregistrée sur ce téléphone.</div>
+        <div class="moods" id="moods"></div>
+      </div>
+      <div class="card" id="noteCard" style="display:none">
+        <div class="qs" id="noteHint">Une ligne sur ta journée, si tu veux.</div>
+        <label style="margin-top:12px">Ton mot du jour</label>
+        <textarea class="note" id="noteBox" placeholder="Ce qui t'a marqué, en quelques mots…"></textarea>
+        <button class="btn" id="saveNote">Enregistrer</button>
+      </div>
+      <div class="card">
+        <div class="ringwrap">
+          <div class="ring">
+            <svg width="96" height="96" viewBox="0 0 96 96">
+              <circle cx="48" cy="48" r="42" fill="none" stroke="#1B2436" stroke-width="9"></circle>
+              <circle id="arc" cx="48" cy="48" r="42" fill="none" stroke="#3ED6B0" stroke-width="9" stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="264"></circle>
+            </svg>
+            <b id="streakNum">0</b>
+          </div>
+          <div class="streak">
+            <b id="streakLabel">jours d'affilée</b>
+            <span id="streakText">Note ton humeur aujourd'hui pour lancer ta série.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab" id="tab-histoire">
+      <h2>Les 30 derniers jours</h2>
+      <div class="card">
+        <div class="grid" id="grid"></div>
+        <div class="legend"><span>il y a 30 jours</span><span>aujourd'hui</span></div>
+      </div>
+      <h2>Ce que ça raconte</h2>
+      <div class="card" id="stats"></div>
+      <h2>Tes mots</h2>
+      <div class="card" id="notes"></div>
+    </section>
+
+    <section class="tab" id="tab-reglages">
+      <h2>Réglages</h2>
+      <div class="card">
+        <div class="qs">Le rappel s'affiche dans l'app dès que tu l'ouvres après cette heure, tant que la journée n'est pas notée.</div>
+        <label>Heure du rappel</label>
+        <input type="time" id="heure" value="20:00">
+        <button class="btn" id="saveHour">Enregistrer l'heure</button>
+        <button class="btn ghost" id="testNotif">Tester la notification</button>
+        <div class="qs" style="margin-top:10px">Le rappel du soir arrive à l heure choisie, même app fermée.</div>
+      </div>
+      <div class="card">
+        <div class="qs">Tes données restent sur ce téléphone. Tu peux les copier pour les garder.</div>
+        <button class="btn ghost" id="exportBtn">Copier mes données</button>
+        <textarea class="note" id="importBox" placeholder='{"entries":{}}' style="margin-top:12px"></textarea>
+        <button class="btn" id="importBtn">Restaurer</button>
+        <button class="btn danger" id="resetBtn">Tout effacer</button>
+      </div>
+      <div class="card">
+        <div class="qs">Pouls v1.0 · hors ligne.<br>Une humeur par jour, un mot, et la mémoire de ce que tu traverses.</div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<nav>
+  <button class="on" data-tab="jour"><b>◉</b>Aujourd'hui</button>
+  <button data-tab="histoire"><b>▤</b>Histoire</button>
+  <button data-tab="reglages"><b>⚙</b>Réglages</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+var KEY='pouls.data.v1';
+var MOODS=[
+  {v:1,c:'#6C7A89',l:'Au fond'},
+  {v:2,c:'#7A8CFF',l:'Moyen'},
+  {v:3,c:'#3ED6B0',l:'Ça va'},
+  {v:4,c:'#F5C451',l:'Bien'},
+  {v:5,c:'#FF8A5C',l:'Fort'}
+];
+var D=load(), picked=0;
+
+function load(){try{var r=JSON.parse(localStorage.getItem(KEY));if(r&&r.entries)return {entries:r.entries,settings:r.settings||{heure:'20:00'}};}catch(e){}return {entries:{},settings:{heure:'20:00'}};}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(D));}catch(e){}}
+function pad(n){return n<10?'0'+n:''+n;}
+function iso(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function today(){var d=new Date();d.setHours(0,0,0,0);return d;}
+function addDays(d,n){var x=new Date(d.getTime());x.setDate(x.getDate()+n);return x;}
+function dayName(d){var n=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'][d.getDay()];var m=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'][d.getMonth()];return n+' '+d.getDate()+' '+m;}
+function shortDate(d){return pad(d.getDate())+'/'+pad(d.getMonth()+1);}
+function moodOf(v){for(var i=0;i<MOODS.length;i++){if(MOODS[i].v===v)return MOODS[i];}return MOODS[2];}
+function face(v,on){
+  var c=on?'#0B0F1A':'#8794AC';
+  var mouth=v<=1?'M14 32 Q24 24 34 32':v===2?'M14 31 L34 31':v===3?'M14 30 Q24 35 34 30':v===4?'M14 29 Q24 38 34 29':'M13 28 Q24 40 35 28';
+  return '<svg width="34" height="34" viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="none" stroke="'+c+'" stroke-width="2.5"/><circle cx="17" cy="20" r="2.6" fill="'+c+'"/><circle cx="31" cy="20" r="2.6" fill="'+c+'"/><path d="'+mouth+'" fill="none" stroke="'+c+'" stroke-width="2.5" stroke-linecap="round"/></svg>';
+}
+
+function streak(){
+  var n=0,d=today(),key=iso(d);
+  if(!D.entries[key])d=addDays(d,-1);
+  while(D.entries[iso(d)]){n++;d=addDays(d,-1);}
+  return n;
+}
+function render(){
+  document.getElementById('dateLabel').textContent=dayName(today());
+  var key=iso(today()),e=D.entries[key];
+  picked=e?e.mood:0;
+
+  document.getElementById('moods').innerHTML=MOODS.map(function(m){
+    return '<div class="mood'+(picked===m.v?' on':'')+'" data-m="'+m.v+'">'+face(m.v,picked===m.v)+m.l+'</div>';
+  }).join('');
+  Array.prototype.forEach.call(document.querySelectorAll('.mood'),function(el){
+    el.addEventListener('click',function(){pick(parseInt(el.getAttribute('data-m'),10));});
+  });
+
+  document.getElementById('qTitle').textContent=e?'Ta journée est notée.':'Comment tu te sens, là, maintenant ?';
+  document.getElementById('noteCard').style.display=picked?'block':'none';
+  if(picked){
+    document.getElementById('noteBox').value=(e&&e.note)||'';
+    document.getElementById('noteHint').textContent='Ton humeur : '+moodOf(picked).l+' · modifiable jusqu\'à demain.';
+  }
+
+  var s=streak();
+  document.getElementById('streakNum').textContent=s;
+  document.getElementById('streakLabel').textContent=s===1?'jour d\'affilée':'jours d\'affilée';
+  var arc=document.getElementById('arc');
+  var target=Math.min(30,s)/30;
+  arc.setAttribute('stroke-dashoffset',String(Math.round(264*(1-target))));
+  arc.setAttribute('stroke',s>=7?'#FF8A5C':s>=3?'#3ED6B0':'#7A8CFF');
+  document.getElementById('streakText').textContent=s===0?'Note ton humeur aujourd\'hui pour lancer ta série.':(e?'C\'est noté pour aujourd\'hui. Reviens demain pour ne pas casser la série.':'Ta série t\'attend : une humeur suffit.');
+
+  var hh=D.settings.heure||'20:00';
+  var now=new Date();
+  var late=(pad(now.getHours())+':'+pad(now.getMinutes()))>=hh;
+  document.getElementById('nag').className='nag'+((late&&!e)?' on':'');
+
+  var cells='';
+  for(var i=29;i>=0;i--){
+    var d=addDays(today(),-i),en=D.entries[iso(d)];
+    var bg=en?moodOf(en.mood).c:'#1B2436';
+    var op=en?'1':'.55';
+    cells+='<div class="cell" title="'+shortDate(d)+'" style="background:'+bg+';opacity:'+op+'"></div>';
+  }
+  document.getElementById('grid').innerHTML=cells;
+
+  var vals=[],notes=[];
+  for(var j=0;j<30;j++){
+    var dd=addDays(today(),-j),ee=D.entries[iso(dd)];
+    if(ee){vals.push(ee.mood);if(ee.note)notes.push({d:dd,m:ee.mood,n:ee.note});}
+  }
+  var avg=vals.length?(vals.reduce(function(a,b){return a+b;},0)/vals.length):0;
+  var counts={};vals.forEach(function(v){counts[v]=(counts[v]||0)+1;});
+  var top=null;Object.keys(counts).forEach(function(k){if(!top||counts[k]>counts[top])top=k;});
+  document.getElementById('stats').innerHTML=
+    '<div class="stat"><span>Jours notés (30 j)</span><b>'+vals.length+' / 30</b></div>'+
+    '<div class="stat"><span>Humeur moyenne</span><b>'+(vals.length?avg.toFixed(1).replace('.',',')+' / 5':'—')+'</b></div>'+
+    '<div class="stat"><span>Le plus souvent</span><b>'+(top?moodOf(parseInt(top,10)).l:'—')+'</b></div>'+
+    '<div class="stat"><span>Série en cours</span><b>'+s+' jour'+(s>1?'s':'')+'</b></div>';
+
+  notes.sort(function(a,b){return b.d-a.d;});
+  document.getElementById('notes').innerHTML=notes.length?notes.slice(0,20).map(function(x){
+    return '<div class="entry"><span class="dot" style="background:'+moodOf(x.m).c+'"></span><span class="d">'+shortDate(x.d)+'</span><span>'+esc(x.n)+'</span></div>';
+  }).join(''):'<div class="qs">Aucun mot pour l\'instant. Le premier suffit à commencer.</div>';
+
+  document.getElementById('heure').value=hh;
+}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+function pick(v){
+  var key=iso(today());
+  var cur=D.entries[key]||{};
+  D.entries[key]={mood:v,note:cur.note||'',t:Date.now()};
+  save();render();
+  toast('Humeur enregistrée');
+  setTimeout(function(){document.getElementById('noteBox').focus();},250);
+}
+
+document.getElementById('saveNote').addEventListener('click',function(){
+  var key=iso(today());
+  var e=D.entries[key];
+  if(!e){toast('Choisis d\'abord une humeur');return;}
+  e.note=document.getElementById('noteBox').value.trim();
+  save();render();toast('Mot ajouté');
+});
+
+Array.prototype.forEach.call(document.querySelectorAll('nav button'),function(b){
+  b.addEventListener('click',function(){
+    var id=b.getAttribute('data-tab');
+    Array.prototype.forEach.call(document.querySelectorAll('nav button'),function(x){x.classList.toggle('on',x===b);});
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(s){s.classList.toggle('on',s.id==='tab-'+id);});
+  });
+});
+
+function syncNotif(h){try{if(window.AndroidNotif&&AndroidNotif.setReminder)AndroidNotif.setReminder(h);}catch(e){}}
+document.getElementById('saveHour').addEventListener('click',function(){
+  var v=document.getElementById('heure').value||'20:00';
+  D.settings.heure=v;save();syncNotif(v);render();toast('Rappel à '+v);
+});
+
+document.getElementById('exportBtn').addEventListener('click',function(){
+  var txt=JSON.stringify(D);
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){toast('Copié');},function(){fb(txt);});}
+  else fb(txt);
+});
+function fb(t){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Copié');}catch(e){toast('Copie impossible');}document.body.removeChild(a);}
+
+document.getElementById('importBtn').addEventListener('click',function(){
+  try{
+    var o=JSON.parse(document.getElementById('importBox').value.trim());
+    if(!o||!o.entries)throw 0;
+    D={entries:o.entries,settings:o.settings||{heure:'20:00'}};
+    save();render();toast('Restauré');
+  }catch(e){toast('Sauvegarde illisible');}
+});
+
+document.getElementById('resetBtn').addEventListener('click',function(){
+  if(!confirm('Effacer toutes tes humeurs et tes mots ?'))return;
+  D={entries:{},settings:{heure:'20:00'}};save();render();
+});
+
+function toast(m){var t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.tm);toast.tm=setTimeout(function(){t.classList.remove('on');},1800);}
+document.getElementById('testNotif').addEventListener('click',function(){
+  try{
+    if(window.AndroidNotif&&AndroidNotif.test){AndroidNotif.test();toast('Notification envoyée');}
+    else toast('Disponible dans la version Android');
+  }catch(e){toast('Notification indisponible');}
+});
+syncNotif(D.settings.heure||'20:00');
+render();
+})();
+</script>
+</body>
+</html>
